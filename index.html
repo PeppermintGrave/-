@@ -157,7 +157,7 @@
       margin-top: 3px;
     }
 
-    /* Collapsible Creator Hub Guide */
+    /* Collapsible Creator Hub Guide with Smooth Animation */
     details.guide {
       background: var(--input-bg);
       border: 1px solid var(--border);
@@ -177,14 +177,47 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      user-select: none;
     }
 
     details.guide summary::-webkit-details-marker { display: none; }
 
-    details.guide p {
+    .guide-chevron {
+      display: inline-block;
+      transition: transform 0.24s cubic-bezier(0.2, 0.7, 0.25, 1);
+    }
+
+    details.guide[open] .guide-chevron {
+      transform: rotate(180deg);
+    }
+
+    .guide-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      margin-top: 0;
+      transition:
+        grid-template-rows 0.28s cubic-bezier(0.2, 0.7, 0.25, 1),
+        opacity 0.22s ease,
+        margin-top 0.28s cubic-bezier(0.2, 0.7, 0.25, 1);
+    }
+
+    details.guide[open] .guide-panel {
+      grid-template-rows: 1fr;
+      opacity: 1;
       margin-top: 10px;
+    }
+
+    .guide-inner {
+      overflow: hidden;
       line-height: 1.6;
-      border-top: 1px solid var(--border);
+      border-top: 1px solid transparent;
+      padding-top: 0;
+      transition: border-color 0.2s ease, padding-top 0.28s ease;
+    }
+
+    details.guide[open] .guide-inner {
+      border-top-color: var(--border);
       padding-top: 9px;
     }
 
@@ -208,6 +241,14 @@
     details.guide a:hover {
       color: #38bdf8;
       border-bottom-color: #38bdf8;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .guide-chevron,
+      .guide-panel,
+      .guide-inner {
+        transition: none !important;
+      }
     }
 
     /* Form Fields */
@@ -739,13 +780,15 @@
     <details class="guide">
       <summary>
         <span>Creator Hub API Key Setup</span>
-        <span>&#9662;</span>
+        <span class="guide-chevron" aria-hidden="true">&#9662;</span>
       </summary>
-      <p>
-        1. Open <a href="https://create.roblox.com/dashboard/credentials" target="_blank" rel="noopener noreferrer">Creator Hub Credentials</a> and generate an API Key.<br>
-        2. Add <code>assets:write</code> permission and set Accepted IP to <code>0.0.0.0/0</code>.<br>
-        3. Select multiple files at once or drop batches to upload sequentially. Credentials auto-save in <code>localStorage</code>.
-      </p>
+      <div class="guide-panel">
+        <div class="guide-inner">
+          1. Open <a href="https://create.roblox.com/dashboard/credentials" target="_blank" rel="noopener noreferrer">Creator Hub Credentials</a> and generate an API Key.<br>
+          2. Add <code>assets:write</code> permission and set Accepted IP to <code>0.0.0.0/0</code>.<br>
+          3. Select multiple files at once or drop batches to upload sequentially. Credentials auto-save in <code>localStorage</code>.
+        </div>
+      </div>
     </details>
 
     <div class="field-group">
