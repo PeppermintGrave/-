@@ -157,7 +157,7 @@
       margin-top: 3px;
     }
 
-    /* Collapsible Creator Hub Guide with Live Flying Block + Text Animation */
+    /* Collapsible Creator Hub Guide — Crisp, Slower, Exact-Height Flying Animation */
     details.guide {
       background: var(--input-bg);
       border: 1px solid var(--border);
@@ -178,13 +178,22 @@
       align-items: center;
       justify-content: space-between;
       user-select: none;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    details.guide summary:focus,
+    details.guide summary:focus-visible,
+    details.guide summary:active {
+      outline: none;
+      box-shadow: none;
     }
 
     details.guide summary::-webkit-details-marker { display: none; }
 
     .guide-chevron {
       display: inline-block;
-      transition: transform 0.24s cubic-bezier(0.2, 0.7, 0.25, 1);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     details.guide[open] .guide-chevron {
@@ -194,13 +203,13 @@
     .guide-panel {
       height: 0;
       opacity: 0;
-      overflow: visible;
+      overflow: hidden;
       margin-top: 0;
       position: relative;
       transition:
-        height 0.42s cubic-bezier(0.16, 1, 0.3, 1),
-        opacity 0.22s ease,
-        margin-top 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+        height 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.45s ease,
+        margin-top 0.72s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .guide-inner {
@@ -208,12 +217,12 @@
       border-top: 1px solid var(--border);
       padding-top: 9px;
       transform-origin: center center;
-      will-change: transform, opacity, filter;
+      will-change: transform, opacity;
     }
 
     .guide-fly-piece {
       display: inline-block;
-      will-change: transform, opacity, filter;
+      will-change: transform, opacity;
     }
 
     details.guide code {
@@ -1008,7 +1017,7 @@
       });
     })();
 
-    /* LIVE FLYING BLOCK + TEXT ANIMATION FOR CREATOR HUB GUIDE */
+    /* CRISP, SLOWER, EXACT-HEIGHT FLYING ANIMATION FOR CREATOR HUB GUIDE */
     function initGuideAnimation() {
       const guide = document.querySelector("details.guide");
       if (!guide) return;
@@ -1023,8 +1032,16 @@
 
       let animating = false;
       let pieceStates = [];
+      let endTimer = null;
 
       const rand = (min, max) => Math.random() * (max - min) + min;
+
+      function measureExactHeight() {
+        inner.style.transition = "none";
+        inner.style.transform = "none";
+        inner.style.opacity = "1";
+        return inner.getBoundingClientRect().height;
+      }
 
       function buildLivePieces() {
         inner.innerHTML = inner.dataset.rawHtml;
@@ -1052,15 +1069,15 @@
             span.textContent = part;
 
             const angle = rand(0, Math.PI * 2);
-            const dist = rand(48, 135);
+            const dist = rand(28, 78);
             pieceStates.push({
               el: span,
               x: Math.cos(angle) * dist,
               y: Math.sin(angle) * dist,
-              rot: rand(-38, 38),
-              scale: rand(0.55, 1.35),
-              delay: rand(0, 90),
-              dur: rand(340, 560)
+              rot: rand(-18, 18),
+              scale: rand(0.86, 1.08),
+              delay: rand(0, 180),
+              dur: rand(680, 960)
             });
             frag.appendChild(span);
           });
@@ -1070,12 +1087,12 @@
 
       function createBlockVector() {
         const angle = rand(0, Math.PI * 2);
-        const dist = rand(55, 140);
+        const dist = rand(22, 46);
         return {
           x: Math.cos(angle) * dist,
           y: Math.sin(angle) * dist,
-          rot: rand(-14, 14),
-          scale: rand(0.76, 1.12)
+          rot: rand(-4, 4),
+          scale: rand(0.94, 1.0)
         };
       }
 
@@ -1084,27 +1101,25 @@
           p.el.style.transition = "none";
           if (toScattered) {
             p.el.style.opacity = "0";
-            p.el.style.filter = "blur(3px)";
             p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${p.rot.toFixed(1)}deg) scale(${p.scale.toFixed(2)})`;
           } else {
             p.el.style.opacity = "1";
-            p.el.style.filter = "blur(0px)";
             p.el.style.transform = "translate3d(0, 0, 0) rotate(0deg) scale(1)";
           }
         });
       }
 
       function animatePieces(toScattered) {
-        const easing = "cubic-bezier(0.16, 1, 0.3, 1)";
+        const easing = toScattered
+          ? "cubic-bezier(0.4, 0, 0.7, 0.2)"
+          : "cubic-bezier(0.16, 1, 0.3, 1)";
         pieceStates.forEach((p) => {
-          p.el.style.transition = `transform ${p.dur}ms ${easing} ${p.delay}ms, opacity ${Math.round(p.dur * 0.65)}ms ease ${p.delay}ms, filter ${Math.round(p.dur * 0.65)}ms ease ${p.delay}ms`;
+          p.el.style.transition = `transform ${p.dur}ms ${easing} ${p.delay}ms, opacity ${Math.round(p.dur * 0.75)}ms ease ${p.delay}ms`;
           if (toScattered) {
             p.el.style.opacity = "0";
-            p.el.style.filter = "blur(3px)";
             p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${p.rot.toFixed(1)}deg) scale(${p.scale.toFixed(2)})`;
           } else {
             p.el.style.opacity = "1";
-            p.el.style.filter = "blur(0px)";
             p.el.style.transform = "translate3d(0, 0, 0) rotate(0deg) scale(1)";
           }
         });
@@ -1114,13 +1129,18 @@
         e.preventDefault();
         if (animating) return;
         animating = true;
+        clearTimeout(endTimer);
 
         if (!guide.open) {
           buildLivePieces();
-          const blockFrom = createBlockVector();
           guide.open = true;
 
+          // Measure exact resting height BEFORE applying any transforms
           panel.style.overflow = "hidden";
+          panel.style.height = "auto";
+          const targetHeight = Math.ceil(measureExactHeight());
+
+          const blockFrom = createBlockVector();
           panel.style.height = "0px";
           panel.style.opacity = "0";
           panel.style.marginTop = "0px";
@@ -1128,7 +1148,6 @@
           inner.style.transform = `translate3d(${blockFrom.x.toFixed(1)}px, ${blockFrom.y.toFixed(1)}px, 0) rotate(${blockFrom.rot.toFixed(1)}deg) scale(${blockFrom.scale.toFixed(2)})`;
           setPiecesInstant(true);
 
-          const targetHeight = panel.scrollHeight;
           panel.getBoundingClientRect();
 
           requestAnimationFrame(() => {
@@ -1136,22 +1155,23 @@
             panel.style.opacity = "1";
             panel.style.marginTop = "10px";
 
-            inner.style.transition = "transform 460ms cubic-bezier(0.16, 1, 0.3, 1)";
+            inner.style.transition = "transform 780ms cubic-bezier(0.22, 1, 0.36, 1)";
             inner.style.transform = "translate3d(0, 0, 0) rotate(0deg) scale(1)";
             animatePieces(false);
           });
 
-          setTimeout(() => {
-            panel.style.overflow = "visible";
+          endTimer = setTimeout(() => {
             panel.style.height = "auto";
             animating = false;
-          }, 640);
+          }, 1180);
         } else {
           buildLivePieces();
-          const blockTo = createBlockVector();
-          const currentHeight = panel.scrollHeight;
-
+          // Measure exact resting height BEFORE scattering
           panel.style.overflow = "hidden";
+          panel.style.height = "auto";
+          const currentHeight = Math.ceil(measureExactHeight());
+
+          const blockTo = createBlockVector();
           panel.style.height = currentHeight + "px";
           panel.style.opacity = "1";
           panel.style.marginTop = "10px";
@@ -1164,16 +1184,15 @@
             panel.style.opacity = "0";
             panel.style.marginTop = "0px";
 
-            inner.style.transition = "transform 440ms cubic-bezier(0.55, 0.06, 0.68, 0.19)";
+            inner.style.transition = "transform 720ms cubic-bezier(0.4, 0, 0.7, 0.2)";
             inner.style.transform = `translate3d(${blockTo.x.toFixed(1)}px, ${blockTo.y.toFixed(1)}px, 0) rotate(${blockTo.rot.toFixed(1)}deg) scale(${blockTo.scale.toFixed(2)})`;
             animatePieces(true);
           });
 
-          setTimeout(() => {
+          endTimer = setTimeout(() => {
             guide.open = false;
-            panel.style.overflow = "visible";
             animating = false;
-          }, 620);
+          }, 1140);
         }
       });
     }
