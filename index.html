@@ -467,6 +467,51 @@
       margin-top: 4px;
     }
 
+    /* Dynamic Per-File Name Inputs */
+    .multi-names-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .multi-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .multi-name-index {
+      min-width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #1c1f26;
+      border: 1px solid var(--border-strong);
+      color: #38bdf8;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .multi-name-row input {
+      flex: 1;
+      padding: 9px 12px;
+      font-size: 0.86rem;
+    }
+
+    .multi-name-file {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      max-width: 120px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+    }
+
     /* Selected Batch File Queue List */
     .file-queue {
       margin-top: 10px;
@@ -912,6 +957,7 @@
     <div class="field-group">
       <label for="displayName" id="displayNameLabel">Asset Name</label>
       <input type="text" id="displayName" placeholder="Auto-fills from filename (or acts as prefix for multi-file)..." maxlength="50" />
+      <div id="multiNamesWrap" class="multi-names-wrap"></div>
     </div>
 
     <div class="field-group">
@@ -1371,6 +1417,7 @@
         if (!exists) {
           selectedFiles.push({
             file,
+            customName: cleanBaseName(file.name),
             status: "pending",
             detail: `${(file.size / (1024 * 1024)).toFixed(2)} MB • Queued`,
             assetId: null
@@ -1398,6 +1445,39 @@
       renderFileQueue();
     }
 
+    function renderMultiNameInputs() {
+      const wrap = document.getElementById("multiNamesWrap");
+      if (!wrap) return;
+      wrap.innerHTML = "";
+
+      selectedFiles.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "multi-name-row";
+
+        const badge = document.createElement("span");
+        badge.className = "multi-name-index";
+        badge.textContent = String(idx + 1);
+
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.maxLength = 50;
+        inp.value = item.customName || cleanBaseName(item.file.name);
+        inp.placeholder = `Name for file #${idx + 1}`;
+        inp.disabled = isUploading;
+        inp.addEventListener("input", () => {
+          item.customName = inp.value;
+        });
+
+        const fileTag = document.createElement("span");
+        fileTag.className = "multi-name-file";
+        fileTag.title = item.file.name;
+        fileTag.textContent = item.file.name;
+
+        row.append(badge, inp, fileTag);
+        wrap.appendChild(row);
+      });
+    }
+
     function renderFileQueue() {
       const cfg = CATEGORY_CONFIG[currentCategory];
       const dz = document.getElementById("dropZone");
@@ -1410,15 +1490,20 @@
       const count = selectedFiles.length;
       badgeEl.textContent = `${count} ${count === 1 ? "file" : "files"} selected`;
 
+      const multiNamesWrap = document.getElementById("multiNamesWrap");
+
       if (count === 0) {
         dz.classList.remove("has-file");
         document.getElementById("dropMainText").textContent = "Click to import or drag multiple files here";
         document.getElementById("dropSubText").textContent = `Max ${cfg.maxMB} MB per file • ${cfg.extLabel}`;
         queueEl.style.display = "none";
         queueEl.innerHTML = "";
+        multiNamesWrap.style.display = "none";
+        multiNamesWrap.innerHTML = "";
+        nameInput.style.display = "block";
         btnText.textContent = "Publish to Roblox Inventory";
         nameLabel.textContent = "Asset Name";
-        nameInput.placeholder = "Auto-fills from filename (or acts as prefix for multi-file)...";
+        nameInput.placeholder = "Auto-fills from filename...";
         return;
       }
 
@@ -1432,12 +1517,17 @@
 
       if (count > 1) {
         btnText.textContent = `Publish ${count} Assets to Inventory`;
-        nameLabel.textContent = "Name Prefix (Optional)";
-        nameInput.placeholder = "Leave blank to use each file's own name, or enter a prefix...";
+        nameLabel.textContent = `Asset Names (${count} Files)`;
+        nameInput.style.display = "none";
+        multiNamesWrap.style.display = "flex";
+        renderMultiNameInputs();
       } else {
         btnText.textContent = "Publish to Roblox Inventory";
         nameLabel.textContent = "Asset Name";
+        nameInput.style.display = "block";
         nameInput.placeholder = "Auto-fills from filename or enter custom...";
+        multiNamesWrap.style.display = "none";
+        multiNamesWrap.innerHTML = "";
       }
 
       queueEl.style.display = "flex";
@@ -1678,7 +1768,9 @@
       for (let i = 0; i < total; i++) {
         const item = selectedFiles[i];
         const file = item.file;
-        const displayName = resolveAssetDisplayName(rawNameInput, file.name, total);
+        const displayName = total > 1
+          ? ((item.customName || "").trim() || cleanBaseName(file.name)).slice(0, 50)
+          : resolveAssetDisplayName(rawNameInput, file.name, total);
         const prefix = `[${i + 1}/${total}] ${file.name}`;
 
         item.status = "uploading";
