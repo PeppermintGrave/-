@@ -157,7 +157,7 @@
       margin-top: 3px;
     }
 
-    /* Collapsible Creator Hub Guide with Smooth Animation */
+    /* Collapsible Creator Hub Guide with Live Flying Block + Text Animation */
     details.guide {
       background: var(--input-bg);
       border: 1px solid var(--border);
@@ -192,33 +192,28 @@
     }
 
     .guide-panel {
-      display: grid;
-      grid-template-rows: 0fr;
+      height: 0;
       opacity: 0;
+      overflow: visible;
       margin-top: 0;
+      position: relative;
       transition:
-        grid-template-rows 0.28s cubic-bezier(0.2, 0.7, 0.25, 1),
+        height 0.42s cubic-bezier(0.16, 1, 0.3, 1),
         opacity 0.22s ease,
-        margin-top 0.28s cubic-bezier(0.2, 0.7, 0.25, 1);
-    }
-
-    details.guide[open] .guide-panel {
-      grid-template-rows: 1fr;
-      opacity: 1;
-      margin-top: 10px;
+        margin-top 0.42s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .guide-inner {
-      overflow: hidden;
       line-height: 1.6;
-      border-top: 1px solid transparent;
-      padding-top: 0;
-      transition: border-color 0.2s ease, padding-top 0.28s ease;
+      border-top: 1px solid var(--border);
+      padding-top: 9px;
+      transform-origin: center center;
+      will-change: transform, opacity, filter;
     }
 
-    details.guide[open] .guide-inner {
-      border-top-color: var(--border);
-      padding-top: 9px;
+    .guide-fly-piece {
+      display: inline-block;
+      will-change: transform, opacity, filter;
     }
 
     details.guide code {
@@ -246,7 +241,8 @@
     @media (prefers-reduced-motion: reduce) {
       .guide-chevron,
       .guide-panel,
-      .guide-inner {
+      .guide-inner,
+      .guide-fly-piece {
         transition: none !important;
       }
     }
@@ -1012,6 +1008,176 @@
       });
     })();
 
+    /* LIVE FLYING BLOCK + TEXT ANIMATION FOR CREATOR HUB GUIDE */
+    function initGuideAnimation() {
+      const guide = document.querySelector("details.guide");
+      if (!guide) return;
+      const summary = guide.querySelector("summary");
+      const panel = guide.querySelector(".guide-panel");
+      const inner = guide.querySelector(".guide-inner");
+      if (!summary || !panel || !inner) return;
+
+      if (!inner.dataset.rawHtml) {
+        inner.dataset.rawHtml = inner.innerHTML;
+      }
+
+      let animating = false;
+      let pieceStates = [];
+
+      const rand = (min, max) => Math.random() * (max - min) + min;
+
+      function buildLivePieces() {
+        inner.innerHTML = inner.dataset.rawHtml;
+        const walker = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
+        const textNodes = [];
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeValue && node.nodeValue.trim().length > 0) {
+            textNodes.push(node);
+          }
+        }
+
+        pieceStates = [];
+        textNodes.forEach((txtNode) => {
+          const parts = txtNode.nodeValue.split(/(\s+)/);
+          const frag = document.createDocumentFragment();
+          parts.forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) {
+              frag.appendChild(document.createTextNode(part));
+              return;
+            }
+            const span = document.createElement("span");
+            span.className = "guide-fly-piece";
+            span.textContent = part;
+
+            const angle = rand(0, Math.PI * 2);
+            const dist = rand(48, 135);
+            pieceStates.push({
+              el: span,
+              x: Math.cos(angle) * dist,
+              y: Math.sin(angle) * dist,
+              rot: rand(-38, 38),
+              scale: rand(0.55, 1.35),
+              delay: rand(0, 90),
+              dur: rand(340, 560)
+            });
+            frag.appendChild(span);
+          });
+          txtNode.parentNode.replaceChild(frag, txtNode);
+        });
+      }
+
+      function createBlockVector() {
+        const angle = rand(0, Math.PI * 2);
+        const dist = rand(55, 140);
+        return {
+          x: Math.cos(angle) * dist,
+          y: Math.sin(angle) * dist,
+          rot: rand(-14, 14),
+          scale: rand(0.76, 1.12)
+        };
+      }
+
+      function setPiecesInstant(toScattered) {
+        pieceStates.forEach((p) => {
+          p.el.style.transition = "none";
+          if (toScattered) {
+            p.el.style.opacity = "0";
+            p.el.style.filter = "blur(3px)";
+            p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${p.rot.toFixed(1)}deg) scale(${p.scale.toFixed(2)})`;
+          } else {
+            p.el.style.opacity = "1";
+            p.el.style.filter = "blur(0px)";
+            p.el.style.transform = "translate3d(0, 0, 0) rotate(0deg) scale(1)";
+          }
+        });
+      }
+
+      function animatePieces(toScattered) {
+        const easing = "cubic-bezier(0.16, 1, 0.3, 1)";
+        pieceStates.forEach((p) => {
+          p.el.style.transition = `transform ${p.dur}ms ${easing} ${p.delay}ms, opacity ${Math.round(p.dur * 0.65)}ms ease ${p.delay}ms, filter ${Math.round(p.dur * 0.65)}ms ease ${p.delay}ms`;
+          if (toScattered) {
+            p.el.style.opacity = "0";
+            p.el.style.filter = "blur(3px)";
+            p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${p.rot.toFixed(1)}deg) scale(${p.scale.toFixed(2)})`;
+          } else {
+            p.el.style.opacity = "1";
+            p.el.style.filter = "blur(0px)";
+            p.el.style.transform = "translate3d(0, 0, 0) rotate(0deg) scale(1)";
+          }
+        });
+      }
+
+      summary.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (animating) return;
+        animating = true;
+
+        if (!guide.open) {
+          buildLivePieces();
+          const blockFrom = createBlockVector();
+          guide.open = true;
+
+          panel.style.overflow = "hidden";
+          panel.style.height = "0px";
+          panel.style.opacity = "0";
+          panel.style.marginTop = "0px";
+          inner.style.transition = "none";
+          inner.style.transform = `translate3d(${blockFrom.x.toFixed(1)}px, ${blockFrom.y.toFixed(1)}px, 0) rotate(${blockFrom.rot.toFixed(1)}deg) scale(${blockFrom.scale.toFixed(2)})`;
+          setPiecesInstant(true);
+
+          const targetHeight = panel.scrollHeight;
+          panel.getBoundingClientRect();
+
+          requestAnimationFrame(() => {
+            panel.style.height = targetHeight + "px";
+            panel.style.opacity = "1";
+            panel.style.marginTop = "10px";
+
+            inner.style.transition = "transform 460ms cubic-bezier(0.16, 1, 0.3, 1)";
+            inner.style.transform = "translate3d(0, 0, 0) rotate(0deg) scale(1)";
+            animatePieces(false);
+          });
+
+          setTimeout(() => {
+            panel.style.overflow = "visible";
+            panel.style.height = "auto";
+            animating = false;
+          }, 640);
+        } else {
+          buildLivePieces();
+          const blockTo = createBlockVector();
+          const currentHeight = panel.scrollHeight;
+
+          panel.style.overflow = "hidden";
+          panel.style.height = currentHeight + "px";
+          panel.style.opacity = "1";
+          panel.style.marginTop = "10px";
+          inner.style.transform = "translate3d(0, 0, 0) rotate(0deg) scale(1)";
+          setPiecesInstant(false);
+          panel.getBoundingClientRect();
+
+          requestAnimationFrame(() => {
+            panel.style.height = "0px";
+            panel.style.opacity = "0";
+            panel.style.marginTop = "0px";
+
+            inner.style.transition = "transform 440ms cubic-bezier(0.55, 0.06, 0.68, 0.19)";
+            inner.style.transform = `translate3d(${blockTo.x.toFixed(1)}px, ${blockTo.y.toFixed(1)}px, 0) rotate(${blockTo.rot.toFixed(1)}deg) scale(${blockTo.scale.toFixed(2)})`;
+            animatePieces(true);
+          });
+
+          setTimeout(() => {
+            guide.open = false;
+            panel.style.overflow = "visible";
+            animating = false;
+          }, 620);
+        }
+      });
+    }
+
     /* CORE BATCH UPLOAD & UI LOGIC */
     const PROXY_BASE_URL = "https://roblox-glb-relay.mysticzxd0.workers.dev";
     let currentCategory = "Model";
@@ -1590,6 +1756,7 @@
     function initApp() {
       restoreSettings();
       selectCategory("Model");
+      initGuideAnimation();
 
       // Category cards (click + keyboard accessibility)
       document.querySelectorAll(".cat-card").forEach(card => {
